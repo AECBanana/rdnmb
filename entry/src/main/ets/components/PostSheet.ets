@@ -206,44 +206,41 @@ export struct PostSheet {
     this.errorMessage = "";
 
     try {
+      const fid: string = this.fid;
+      const content: string = this.content;
+      const name: string = this.name;
+      const email: string = this.email;
+      const title: string = this.title;
+      const water: string = this.water;
       let imageFilePath: string = "";
       console.info(`[PostSheet] selectedImageUri: ${this.selectedImageUri}`);
       console.info(`[PostSheet] selectedImageName: ${this.selectedImageName}`);
       if (this.selectedImageUri.length > 0) {
         const context = getContext(this);
-        const cachePath = context.cacheDir + "/" + this.selectedImageName;
+        const cachePath: string = context.cacheDir + "/" + this.selectedImageName;
         console.info(`[PostSheet] Copying image from ${this.selectedImageUri} to ${cachePath}`);
 
-        const srcFile = fileIo.openSync(this.selectedImageUri, fileIo.OpenMode.READ_ONLY);
-        const stat = fileIo.statSync(srcFile.fd);
-        const fileSize = stat.size;
-        console.info(`[PostSheet] Image file size: ${fileSize}`);
-
-        const buffer = new ArrayBuffer(fileSize);
-        fileIo.readSync(srcFile.fd, buffer);
-        fileIo.closeSync(srcFile);
-
-        const destFile = fileIo.openSync(
-          cachePath,
-          fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE,
-        );
-        fileIo.writeSync(destFile.fd, buffer);
-        fileIo.closeSync(destFile);
+        const srcFile: fileIo.File = await fileIo.open(this.selectedImageUri, fileIo.OpenMode.READ_ONLY);
+        try {
+          await fileIo.copyFile(srcFile.fd, cachePath);
+        } finally {
+          await fileIo.close(srcFile);
+        }
 
         imageFilePath = cachePath;
         console.info(`[PostSheet] Image copied to: ${imageFilePath}`);
       }
 
       console.info(
-        `[PostSheet] Posting new thread, fid: "${this.fid}", title: "${this.title}", content length: ${this.content.length}, imageFilePath: ${imageFilePath}`,
+        `[PostSheet] Posting new thread, fid: "${fid}", title: "${title}", content length: ${content.length}, imageFilePath: ${imageFilePath}`,
       );
       const result: string = await this.client.postNewThread(
-        this.fid,
-        this.content,
-        this.name.length > 0 ? this.name : undefined,
-        this.email.length > 0 ? this.email : undefined,
-        this.title.length > 0 ? this.title : undefined,
-        this.water.length > 0 ? this.water : undefined,
+        fid,
+        content,
+        name.length > 0 ? name : undefined,
+        email.length > 0 ? email : undefined,
+        title.length > 0 ? title : undefined,
+        water.length > 0 ? water : undefined,
         imageFilePath.length > 0 ? imageFilePath : undefined,
       );
       this.title = "";
